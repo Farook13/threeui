@@ -11,6 +11,7 @@ import { IslandAudio } from "./audio.js";
 import { SaveManager } from "./save.js";
 import {
   BUILDINGS,
+  ISLAND_RADIUS,
   DEFAULT_INVENTORY,
   DEFAULT_SETTINGS,
   ITEMS,
@@ -80,8 +81,8 @@ export class LostIslandEngine {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.Fog("#9fb9ac", 75, 265);
-    this.camera = new THREE.PerspectiveCamera(55, 1, 0.1, 700);
+    this.scene.fog = new THREE.Fog("#9fb9ac", 110, 560);
+    this.camera = new THREE.PerspectiveCamera(55, 1, 0.1, 1600);
     this.world = createIslandWorld(this.scene);
     this.airplane = makeAirplane();
     this.scene.add(this.airplane);
@@ -96,7 +97,7 @@ export class LostIslandEngine {
     this.playerSwimming = false;
     this.playerHeading = 0;
     this.cameraYaw = 0;
-    this.cameraPitch = 0.48;
+    this.cameraPitch = 0.32;
     this.cameraMode = "third";
     this.keys = {};
     this.touchMove = { x: 0, y: 0 };
@@ -218,9 +219,9 @@ export class LostIslandEngine {
     const baseRatio = quality === "low" ? 0.75 : quality === "high" ? Math.min(window.devicePixelRatio || 1, 2) : Math.min(window.devicePixelRatio || 1, 1.35);
     const ratio = Math.max(0.6, baseRatio * this.adaptiveScale);
     this.renderer.setPixelRatio(ratio);
-    this.renderer.shadowMap.enabled = quality !== "low";
-    this.world.sun.castShadow = quality !== "low";
-    const shadowSize = quality === "high" ? 1024 : 512;
+    this.renderer.shadowMap.enabled = quality === "high";
+    this.world.sun.castShadow = quality === "high";
+    const shadowSize = 1024;
     if (this.world.sun.shadow.mapSize.x !== shadowSize) {
       this.world.sun.shadow.mapSize.set(shadowSize, shadowSize);
       if (this.world.sun.shadow.map) {
@@ -228,16 +229,16 @@ export class LostIslandEngine {
         this.world.sun.shadow.map = null;
       }
     }
-    const [trunks, canopies, palmTrunks, fronds, grass, rocks] = this.world.vegetation.children;
     const low = quality === "low";
-    if (trunks && canopies) {
-      trunks.count = Math.floor((trunks.userData.maxCount || trunks.count) * (low ? 0.58 : 1));
-      canopies.count = Math.floor((canopies.userData.maxCount || canopies.count) * (low ? 0.58 : 1));
+    for (const object of this.world.vegetation.children) {
+      const factor = low
+        ? (object.userData.lowFactor ?? 1)
+        : quality === "medium" ? (object.userData.mediumFactor ?? 1) : 1;
+      if (!object.isInstancedMesh) continue;
+      const maxCount = object.userData.maxCount ?? object.count;
+      object.count = Math.floor(maxCount * factor);
+      object.visible = factor > 0;
     }
-    if (palmTrunks) palmTrunks.count = palmTrunks.userData.maxCount || palmTrunks.count;
-    if (fronds) fronds.count = fronds.userData.maxCount || fronds.count;
-    if (grass) grass.visible = !low;
-    if (rocks) rocks.count = Math.floor((rocks.userData.maxCount || rocks.count) * (low ? 0.65 : 1));
     this.resize();
   }
 
@@ -552,7 +553,7 @@ export class LostIslandEngine {
     const nextGround = terrainHeight(nextX, nextZ);
     const currentGround = terrainHeight(this.playerPosition.x, this.playerPosition.z);
     const radius = Math.hypot(nextX, nextZ);
-    if (radius < 103 && !(nextGround - currentGround > 2.2 && this.playerOnGround)) {
+    if (radius < ISLAND_RADIUS - 5 && !(nextGround - currentGround > 2.2 && this.playerOnGround)) {
       this.playerPosition.x = nextX;
       this.playerPosition.z = nextZ;
     }
@@ -657,7 +658,7 @@ export class LostIslandEngine {
     if (this.phase === "menu") {
       this.menuTime += dt;
       const angle = this.menuTime * 0.045 + 0.4;
-      const desired = new THREE.Vector3(Math.sin(angle) * 88, 34 + Math.sin(this.menuTime * 0.1) * 3, Math.cos(angle) * 88 + 12);
+      const desired = new THREE.Vector3(Math.sin(angle) * 110, 42 + Math.sin(this.menuTime * 0.1) * 3, Math.cos(angle) * 110 + 12);
       this.camera.position.lerp(desired, immediate ? 1 : Math.min(1, dt * 2));
       this.camera.lookAt(0, 8, 0);
       return;
@@ -684,13 +685,13 @@ export class LostIslandEngine {
       this.camera.lookAt(eye.clone().add(forward.multiplyScalar(10)).add(new THREE.Vector3(0, -0.12, 0)));
       return;
     }
-    const distance = 7.2 + this.cameraPitch * 2.5;
-    const desired = this.playerPosition.clone().add(new THREE.Vector3(-Math.sin(this.cameraYaw) * distance, 3.2 + this.cameraPitch * 5, Math.cos(this.cameraYaw) * distance));
+    const distance = 7.8 + this.cameraPitch * 2.5;
+    const desired = this.playerPosition.clone().add(new THREE.Vector3(-Math.sin(this.cameraYaw) * distance, 3.0 + this.cameraPitch * 4.5, Math.cos(this.cameraYaw) * distance));
     const cameraGround = terrainHeight(desired.x, desired.z) + 0.8;
     desired.y = Math.max(desired.y, cameraGround);
     if (immediate) this.camera.position.copy(desired);
     else this.camera.position.lerp(desired, Math.min(1, dt * 9));
-    const look = this.playerPosition.clone().add(new THREE.Vector3(0, this.playerCrouching ? 0.8 : 1.25, 0)).add(forward.multiplyScalar(2.2));
+    const look = this.playerPosition.clone().add(new THREE.Vector3(0, this.playerCrouching ? 0.8 : 1.25, 0)).add(forward.multiplyScalar(3.8));
     this.camera.lookAt(look);
   }
 
@@ -796,11 +797,12 @@ export class LostIslandEngine {
     this.world.sky.material.uniforms.uTop.value.copy(top);
     this.world.sky.material.uniforms.uBottom.value.copy(bottom);
     this.world.sky.material.uniforms.uSunDirection.value.copy(this.world.sun.position).normalize();
+    this.world.ocean.material.uniforms.uSunDirection.value.copy(this.world.sun.position).normalize();
     this.world.sunDisc.position.copy(this.world.sun.position).multiplyScalar(1.8);
     this.world.sunDisc.visible = sunHeight > -0.15;
     this.scene.fog.color.copy(bottom).lerp(top, 0.35);
-    this.scene.fog.near = this.state.weather === "Storm" ? 35 : 75;
-    this.scene.fog.far = this.state.weather === "Storm" ? 155 : 265;
+    this.scene.fog.near = this.state.weather === "Storm" ? 65 : 110;
+    this.scene.fog.far = this.state.weather === "Storm" ? 300 : 560;
     this.renderer.toneMappingExposure = 0.55 + day * 0.35;
   }
 
@@ -839,7 +841,7 @@ export class LostIslandEngine {
     if (distance2D(this.playerPosition, { x: 42, z: -30 }) < 5 && !this.state.clueFlags.cave) candidates.push({ distance: 1.5, label: "Inspect the cave markings", action: () => this.inspectClue("cave") });
     if (distance2D(this.playerPosition, { x: -43, z: -29 }) < 7 && !this.state.clueFlags.research) candidates.push({ distance: 1.5, label: "Access the station terminal", action: () => this.inspectClue("research") });
     if (distance2D(this.playerPosition, { x: 0, z: -49 }) < 7 && !this.state.clueFlags.monument) candidates.push({ distance: 1.5, label: "Examine the Island Heart", action: () => this.inspectClue("monument") });
-    if (distance2D(this.playerPosition, { x: -43, z: -29 }) < 7 && !this.state.beaconRepaired) candidates.push({ distance: 1.2, label: this.state.clues >= 3 ? "Repair the rescue beacon" : "Inspect the rescue beacon", action: () => this.repairBeacon() });
+    if (distance2D(this.playerPosition, { x: -43, z: -29 }) < 7 && !this.state.beaconRepaired && this.state.clues >= 3) candidates.push({ distance: 1.2, label: "Repair the rescue beacon", action: () => this.repairBeacon() });
     for (const building of this.state.buildings) {
       const distance = distance2D(this.playerPosition, building);
       if (distance > 3.5) continue;
@@ -1114,7 +1116,7 @@ export class LostIslandEngine {
     if ((this.state.inventory[type] || 0) <= 0) { this.cancelPlacement(); return; }
     const x = this.ghost.position.x;
     const z = this.ghost.position.z;
-    if (Math.hypot(x, z) > 101 || terrainHeight(x, z) < -0.2) {
+    if (Math.hypot(x, z) > ISLAND_RADIUS - 7 || terrainHeight(x, z) < -0.2) {
       this.showToast("Cannot build in deep water or beyond the island.", "warning");
       return;
     }

@@ -108,8 +108,8 @@ function StatBar({ icon, label, value, tone }) {
 function MiniMap({ snapshot, large = false }) {
   const discovered = snapshot.discovered || [];
   const player = snapshot.player || { x: 0, z: 82 };
-  const toMap = (location) => ({ x: 100 + location.x * 0.72, y: 100 + location.z * 0.72 });
-  const playerMap = { x: 100 + player.x * 0.72, y: 100 + player.z * 0.72 };
+  const toMap = (location) => ({ x: 100 + location.x * 0.60, y: 100 + location.z * 0.60 });
+  const playerMap = { x: 100 + player.x * 0.60, y: 100 + player.z * 0.60 };
   return <div className={`li-minimap ${large ? "large" : ""}`}>
     <div className="li-minimap-head"><span><Icon name="map" size={13} /> ISLAND MAP</span><span>N</span></div>
     <svg viewBox="0 0 200 200" role="img" aria-label="Island mini map">

@@ -1,4 +1,5 @@
 export const SAVE_KEY = "lost-island-save-v1";
+export const ISLAND_RADIUS = 132;
 
 export const ITEMS = {
   wood: { name: "Driftwood", short: "Wood", icon: "▰", tone: "amber", description: "Dry wood for building and tools." },
@@ -50,6 +51,9 @@ export const LOCATIONS = [
   { id: "research", name: "Research Station", x: -43, z: -29, radius: 16, kind: "research", description: "An abandoned station with a stubborn emergency radio." },
   { id: "valley", name: "Hidden Valley", x: 51, z: 34, radius: 15, kind: "valley", description: "A secluded basin beyond the eastern ridge." },
   { id: "monument", name: "The Island Heart", x: 0, z: -49, radius: 15, kind: "monument", description: "The strange structure at the centre of the island." },
+  { id: "ridge", name: "North Ridge", x: -82, z: -62, radius: 18, kind: "ridge", description: "A windswept ridge beyond the old forest." },
+  { id: "cove", name: "Emerald Cove", x: 115, z: 43, radius: 17, kind: "cove", description: "A quiet tropical cove at the eastern shore." },
+  { id: "grove", name: "Whispering Grove", x: -68, z: 48, radius: 16, kind: "grove", description: "An old grove filled with birdsong and fallen timber." },
 ];
 
 export const MISSIONS = [
