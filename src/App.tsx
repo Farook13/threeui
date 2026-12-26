@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { BrandMark } from "./components/BrandMark";
 import { BrowsePage } from "./components/BrowsePage";
 import { InstallationDocumentation } from "./components/InstallationDocumentation";
@@ -33,6 +33,8 @@ import {
   type ThemeMode,
   type ThemePalette,
 } from "./theme";
+
+const LostIsland = lazy(() => import("./games/LostIsland.jsx"));
 
 type AppPage = "shader" | "browse" | "installation" | "mcp" | "not-found";
 
@@ -409,6 +411,16 @@ function ThreeUIApp() {
   );
 }
 
+function isLostIslandRoute() {
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (path !== "/" && path !== "/lost-island") return false;
+  const params = new URLSearchParams(window.location.search);
+  return !params.has("page") && !params.has("shader") && !params.has("variant");
+}
+
 export default function App() {
-  return captureFromUrl() ? <ShaderCapturePage /> : <ThreeUIApp />;
+  if (captureFromUrl()) return <ShaderCapturePage />;
+  return isLostIslandRoute() ? (
+    <Suspense fallback={<div className="monitoring-fallback"><div className="monitoring-fallback-card"><p className="monitoring-fallback-eyebrow">LOST ISLAND</p><h1>Preparing the expedition…</h1><p>Building the island and waking the renderer.</p></div></div>}><LostIsland /></Suspense>
+  ) : <ThreeUIApp />;
 }
